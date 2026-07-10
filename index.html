@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10년 플래닝 (A/B)</title>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --bg:#F1F2F4; --surface:#FFFFFF; --fill:#F3F4F6; --fill2:#E9EAED;
+    --ink:#17181B; --ink2:#41434A; --sub:#8A8D94; --line:#E5E7EA;
+    --sh:0 1px 3px rgba(23,24,27,.04),0 6px 20px rgba(23,24,27,.05);
+    --sh-sm:0 1px 4px rgba(23,24,27,.09);
+    --r:20px; --r-in:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--ink);
+    font-family:"Pretendard","Pretendard Variable",-apple-system,"Apple SD Gothic Neo",Segoe UI,sans-serif;
+    line-height:1.5;-webkit-font-smoothing:antialiased;letter-spacing:-.02em;padding:0 0 48px}
+  .app{max-width:600px;margin:0 auto;padding:0 16px}
+
+  /* App bar */
+  .bar{position:sticky;top:0;z-index:20;background:var(--bg);padding:20px 0 12px;
+    box-shadow:0 1px 0 rgba(23,24,27,.05)}
+  .bar h1{font-size:23px;font-weight:800;letter-spacing:-.035em}
+  .bar h1 span{font-weight:600;font-size:15px;color:var(--sub);letter-spacing:-.01em;margin-left:4px}
+  .bar p{font-size:12.5px;color:var(--sub);margin-top:4px;font-weight:500}
+
+  /* Segmented control */
+  .seg{display:flex;background:var(--fill2);border-radius:14px;padding:4px;margin-top:14px;gap:4px}
+  .seg button{flex:1;appearance:none;border:0;background:transparent;cursor:pointer;font:inherit;
+    color:var(--sub);font-weight:700;font-size:14px;padding:9px 6px;border-radius:11px;
+    letter-spacing:-.02em;transition:color .2s ease,background .2s ease,box-shadow .2s ease}
+  .seg button small{display:block;font-size:11px;font-weight:500;opacity:.85;margin-top:2px}
+  .seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--sh-sm)}
+
+  .panel{display:none}
+  .panel.on{display:block;animation:fade .3s cubic-bezier(.2,.6,.2,1)}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .scenote{font-size:12.5px;color:var(--sub);margin:16px 2px 14px;line-height:1.6;font-weight:500}
+
+  /* Goal hero */
+  .goal{background:var(--ink);color:#fff;border-radius:var(--r);padding:18px 20px;
+    box-shadow:0 8px 24px rgba(23,24,27,.16);margin-bottom:14px}
+  .goal .lock{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;
+    background:rgba(255,255,255,.16);color:#fff;padding:5px 10px;border-radius:999px}
+  .goal .yr{font-size:12px;color:rgba(255,255,255,.62);margin:12px 0 3px;font-weight:600}
+  .goal .t{font-size:21px;font-weight:800;letter-spacing:-.03em}
+  .goal .d{font-size:12.5px;color:rgba(255,255,255,.7);margin-top:7px;line-height:1.55;font-weight:500}
+
+  /* ==== Career track (common · AB-independent) ==== */
+  .career{margin-top:16px}
+  .chd{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
+  .chd h2{font-size:16px;font-weight:800;letter-spacing:-.03em}
+  .chd .tagline{font-size:10.5px;color:var(--sub);font-weight:700;margin-left:auto;
+    background:var(--fill);padding:3px 9px;border-radius:999px}
+  .ctrack{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:18px}
+  .ctrack::before{content:"";position:absolute;top:13px;left:16.66%;right:16.66%;height:2px;background:var(--line)}
+  .cstep{position:relative;text-align:center;padding:0 2px}
+  .cmk{width:28px;height:28px;border-radius:50%;background:var(--fill2);border:2px solid var(--line);
+    color:var(--sub);font-size:12px;font-weight:800;
+    display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;position:relative;z-index:1}
+  .cstep.hi .cmk{background:var(--ink);border-color:var(--ink);color:#fff}
+  .gtag{display:inline-block;font-size:9.5px;font-weight:800;color:#fff;background:var(--ink);
+    padding:2px 7px;border-radius:999px;margin-bottom:5px;letter-spacing:.01em}
+  .gtag.now{background:var(--fill2);color:var(--ink2)}
+  .cy{font-size:12px;font-weight:800;letter-spacing:-.01em}
+  .ct{font-size:13.5px;font-weight:700;margin:2px 0 3px;letter-spacing:-.02em}
+  .cnote{font-size:10.5px;color:var(--sub);line-height:1.45;font-weight:500}
+  .clink{margin-top:16px;font-size:11.5px;color:var(--ink2);line-height:1.65;background:var(--fill);
+    border-radius:12px;padding:11px 13px;font-weight:500}
+  .clink b{color:var(--ink);font-weight:800}
+
+  /* Card */
+  .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-bottom:14px}
+
+  /* ==== A/B compare (stage-aligned 2 columns) ==== */
+  .cmphd{display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    position:sticky;top:112px;z-index:5;background:var(--surface);padding-bottom:10px;margin-bottom:2px}
+  .col{display:flex;align-items:center;gap:9px}
+  .badge{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:13px;flex:0 0 auto}
+  .badge.a{background:var(--ink);color:#fff}
+  .badge.b{background:var(--fill2);color:var(--ink);border:1px solid var(--line)}
+  .col .cn{font-size:14.5px;font-weight:800;letter-spacing:-.02em}
+  .col .cd{font-size:10.5px;color:var(--sub);margin-top:1px;font-weight:600}
+  .col .cd.warn{color:var(--ink);font-weight:800}
+
+  .stage{margin-top:15px}
+  .slabel{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .slabel .idx{width:20px;height:20px;border-radius:6px;background:var(--fill2);color:var(--ink2);
+    font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .slabel .sn{font-size:12.5px;font-weight:800;letter-spacing:-.02em}
+  .slabel .sn em{font-style:normal;color:var(--sub);font-weight:600;margin-left:4px}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cell{border-radius:14px;padding:11px 12px;min-width:0}
+  .cell.a{background:var(--fill)}
+  .cell.b{background:var(--surface);border:1px solid var(--line)}
+  .cyr{font-size:12.5px;font-weight:800;letter-spacing:-.01em}
+  .cname{font-size:14px;font-weight:700;margin:3px 0 5px;letter-spacing:-.02em}
+  .ctag{font-size:10.5px;color:var(--ink2);line-height:1.45;margin-bottom:6px;font-weight:600}
+  .cages{font-size:10.5px;color:var(--sub);line-height:1.5;font-weight:500;
+    border-top:1px solid var(--line);padding-top:6px}
+  .cell.a .cages{border-top-color:#E1E3E7}
+  .cages b{color:var(--ink2);font-weight:700}
+
+  /* goal stage = dark */
+  .stage.goal .slabel .idx{background:var(--ink);color:#fff}
+  .stage.goal .cell{background:var(--ink);border-color:var(--ink)}
+  .stage.goal .cyr,.stage.goal .cname{color:#fff}
+  .stage.goal .ctag{color:rgba(255,255,255,.72)}
+  .stage.goal .cages{color:rgba(255,255,255,.6);border-top-color:rgba(255,255,255,.16)}
+  .stage.goal .cages b{color:#fff}
+
+  /* Section (table + conditions) */
+  .section h2{font-size:16px;font-weight:800;letter-spacing:-.03em;margin-bottom:3px}
+  .section .desc{font-size:12px;color:var(--sub);margin-bottom:16px;line-height:1.6;font-weight:500}
+  .cmp{border-radius:var(--r-in);overflow:hidden;border:1px solid var(--line)}
+  .crow{display:grid;grid-template-columns:1.3fr 1fr 1fr}
+  .crow>span{min-width:0;padding:12px 13px;font-size:13px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+  .crow:last-child>span{border-bottom:0}
+  .chead>span{background:var(--fill);font-size:11px;font-weight:700;color:var(--sub)}
+  .k{color:var(--ink2);font-weight:600}
+  .va{font-weight:800;color:var(--ink)}
+  .vb{font-weight:700;color:var(--ink2)}
+  .vb.alert{color:var(--ink);font-weight:800}
+  .vb.alert::before{content:"●";font-size:7px;vertical-align:2px;margin-right:4px}
+
+  .clist{list-style:none;display:grid;gap:10px;margin-top:6px}
+  .clist li{display:flex;gap:12px;font-size:13px;line-height:1.6;background:var(--fill);
+    border-radius:var(--r-in);padding:13px 14px;font-weight:500}
+  .cnum{flex:0 0 auto;width:23px;height:23px;border-radius:8px;background:var(--ink);color:#fff;
+    font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .clist b{font-weight:800;color:var(--ink)}
+  .kicker{margin-top:16px;font-size:13px;color:var(--ink2);line-height:1.7;
+    background:var(--fill);border-radius:var(--r-in);padding:15px 16px;font-weight:500}
+  .kicker b{color:var(--ink);font-weight:800}
+  .kicker .lead{display:block;font-size:11px;font-weight:800;color:var(--ink);margin-bottom:6px}
+
+  @media(max-width:420px){.cell{padding:10px}.cname{font-size:13px}}
+</style>
+</head>
+<body>
+
+  <div class="bar">
+    <div class="app">
+      <h1>10년 플래닝 <span>(A/B)</span></h1>
+      <p>A 외동 · B 둘째 · 만 나이 (보보 92·궈니 93·민준 25년생)</p>
+      <div class="seg" role="tablist">
+        <button class="on" id="t250" role="tab" onclick="show('250')">월저축 250<small>여유 시나리오</small></button>
+        <button id="t200" role="tab" onclick="show('200')">월저축 200<small>긴축 시나리오</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+
+    <!-- ============ 커리어 트랙 (A·B 공통) ============ -->
+    <div class="career card">
+      <div class="chd"><h2>커리어 트랙</h2><span class="tagline">A·B와 무관 · 공통 · 2026→40</span></div>
+      <div class="ctrack">
+        <div class="cstep">
+          <span class="cmk">1</span>
+          <div><span class="gtag now">현재</span></div>
+          <div class="cy">2026–29</div>
+          <div class="ct">실무 심화</div>
+          <div class="cnote">성과·도메인·네트워크 축적</div>
+        </div>
+        <div class="cstep hi">
+          <span class="cmk">2</span>
+          <div><span class="gtag">목표 · 리드</span></div>
+          <div class="cy">~2030</div>
+          <div class="ct">팀 리드</div>
+          <div class="cnote">보 38·궈 37 · 소득 점프</div>
+        </div>
+        <div class="cstep hi">
+          <span class="cmk">3</span>
+          <div><span class="gtag">목표 · 창업</span></div>
+          <div class="cy">~2040</div>
+          <div class="ct">내 사업</div>
+          <div class="cnote">보 48·궈 47 · 최소 자본금</div>
+        </div>
+      </div>
+      <p class="clink"><b>자산 ↔ 커리어는 맞물린다.</b> 2030 <b>리드 = 소득↑</b> → 저축 250 사수(아래 시나리오의 전제). 2035 <b>갈아타기 완료 자산</b> = 2040 창업의 안전판 → 최소 자본금으로도 도전 가능.</p>
+    </div>
+
+    <!-- ============ 250 ============ -->
+    <div class="panel on" id="p250">
+      <p class="scenote">기준선 · 월 250 상환. 자산 2회전이 시간 안에 도는 표준 케이스.</p>
+
+      <div class="goal">
+        <span class="lock">🔒 필수 · 양보 불가</span>
+        <div class="yr">2035 · 10년내</div>
+        <div class="t">상급지 갈아타기</div>
+        <div class="d">시점 고정. 두 안이 같은 골에 어떻게 도착하는지 단계별로 비교한다.</div>
+      </div>
+
+      <div class="card">
+        <div class="cmphd">
+          <div class="col"><span class="badge a">A</span><div><div class="cn">외동</div><div class="cd">숙성 4년 · 골 안전</div></div></div>
+          <div class="col"><span class="badge b">B</span><div><div class="cn">둘째</div><div class="cd">숙성 2~3년 · 조건부</div></div></div>
+        </div>
+
+        <div class="stage">
+          <div class="slabel"><span class="idx">1</span><span class="sn">빚 청산</span></div>
+          <div class="pair">
+            <div class="cell a"><div class="cyr">2026–28</div><div class="cname">빚청산</div>
+              <div class="ctag">월 250 · 2.5년</div><div class="cages">보 <b>34</b>·궈 <b>33</b>·민 <b>1–3</b></div></div>
+            <div class="cell b"><div class="cyr">2026–30</div><div class="cname">선상환 → 청산</div>
+              <div class="ctag">무자녀 선상환 후 출산·6개월 휴직·완만상환</div><div class="cages">보 <b>34–38</b>·궈 <b>33–37</b>·민 <b>1–5</b>·둘째 <b>0–2</b></div></div>
+          </div>
+        </div>
+
+        <div class="stage">
+          <div class="slabel"><span class="idx">2</span><span class="sn">시드</span></div>
+          <div class="pair">
+            <div class="cell a"><div class="cyr">2028–30</div><div class="cname">시드 6,000만</div>
+              <div class="ctag">이자 0 · 월 250 저축 · 2년</div><div class="cages">보 <b>36</b>·궈 <b>35</b>·민 <b>5</b></div></div>
+            <div class="cell b"><div class="cyr">2031–32</div><div class="cname">시드</div>
+              <div class="ctag">청산 후 저축 · A보다 3년 늦음</div><div class="cages">보 <b>39–40</b>·궈 <b>38–39</b>·민 <b>6–7</b>·둘째 <b>3–4</b></div></div>
+          </div>
+        </div>
+
+        <div class="stage">
+          <div class="slabel"><span class="idx">3</span><span class="sn">1채 매수</span></div>
+          <div class="pair">
+            <div class="cell a"><div class="cyr">2031</div><div class="cname">1채 매수</div>
+              <div class="ctag">숙성 4년 확보</div><div class="cages">보 <b>39</b>·궈 <b>38</b>·민 <b>6</b></div></div>
+            <div class="cell b"><div class="cyr">2033</div><div class="cname">1채 매수</div>
+              <div class="ctag">숙성 2~3년 · 물건 질이 관건</div><div class="cages">보 <b>41</b>·궈 <b>40</b>·민 <b>8</b>·둘째 <b>5</b></div></div>
+          </div>
+        </div>
+
+        <div class="stage goal">
+          <div class="slabel"><span class="idx">4</span><span class="sn">갈아타기 <em>2035 🔒 고정</em></span></div>
+          <div class="pair">
+            <div class="cell a"><div class="cyr">2035</div><div class="cname">갈아타기 · 안전</div>
+              <div class="ctag">근로+투자 이중엔진 · 숙성 두꺼움</div><div class="cages">보 <b>43</b>·궈 <b>42</b>·민 <b>10</b></div></div>
+            <div class="cell b"><div class="cyr">2035</div><div class="cname">갈아타기 · 조건부</div>
+              <div class="ctag">3조건 충족 시 골 사수</div><div class="cages">보 <b>43</b>·궈 <b>42</b>·민 <b>10</b>·둘째 <b>7</b></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card section">
+        <h2>리스크 프로파일</h2>
+        <p class="desc">단계별 시점 차이(위)를 뺀 질적 비교 · 월저축 250</p>
+        <div class="cmp">
+          <div class="crow chead"><span>항목</span><span>A · 외동</span><span>B · 둘째</span></div>
+          <div class="crow"><span class="k">2035 골 안전도</span><span class="va">높음</span><span class="vb">조건부</span></div>
+          <div class="crow"><span class="k">하락장 방어력</span><span class="va">상 (숙성 두꺼움)</span><span class="vb">약 (숙성 얇음)</span></div>
+          <div class="crow"><span class="k">재무 리스크</span><span class="va">낮음</span><span class="vb">중</span></div>
+          <div class="crow"><span class="k">비재무 소득</span><span class="va">—</span><span class="vb">자녀 2인</span></div>
+        </div>
+      </div>
+
+      <div class="card section">
+        <h2>B가 2035 골을 사수하는 3조건</h2>
+        <p class="desc">골을 못 미루므로, 시점 대신 정밀도로 지킨다. 하나라도 무너지면 골 위협.</p>
+        <ul class="clist">
+          <li><span class="cnum">1</span><div><b>26~27년 선상환 월 250 이상 사수.</b> 밀리면 청산·매수가 연쇄로 밀려 골 붕괴. B의 대전제.</div></li>
+          <li><span class="cnum">2</span><div><b>남편 6개월 휴직 후 소득 즉시 100% 복귀.</b> B엔 소득 공백 버퍼가 없다.</div></li>
+          <li><span class="cnum">3</span><div><b>2033 매수 물건 = 2년 내 확실히 오를 것.</b> 숙성이 짧아 물건 질이 골을 좌우한다.</div></li>
+        </ul>
+        <p class="kicker"><span class="lead">결론</span>두 안 모두 2035 골 <b>달성 가능</b>. 차이는 안전마진 — A는 숙성 4년으로 여유, B는 3조건 사수로 지킨다. <b>둘째를 원하면 B, 단 실행 정밀도가 조건.</b></p>
+      </div>
+    </div>
+
+    <!-- ============ 200 ============ -->
+    <div class="panel" id="p200">
+      <p class="scenote">긴축 · 월 50↓ → 상환·시드가 밀린다. A는 여유 축소, B는 숙성이 1~2년까지 얇아진다.</p>
+
+      <div class="goal">
+        <span class="lock">🔒 필수 · 양보 불가</span>
+        <div class="yr">2035 · 10년내</div>
+        <div class="t">상급지 갈아타기</div>
+        <div class="d">골은 그대로 고정. 저축 50만↓만큼 두 안 모두 뒤로 밀린다.</div>
+      </div>
+
+      <div class="card">
+        <div class="cmphd">
+          <div class="col"><span class="badge a">A</span><div><div class="cn">외동</div><div class="cd">숙성 3년 · 골 유지</div></div></div>
+          <div class="col"><span class="badge b">B</span><div><div class="cn">둘째</div><div class="cd warn">숙성 1~2년 · 고위험</div></div></div>
+        </div>
+
+        <div class="stage">
+          <div class="slabel"><span class="idx">1</span><span class="sn">빚 청산</span></div>
+          <div class="pair">
+            <div class="cell a"><div class="cyr">2026–29</div><div class="cname">빚청산</div>
+              <div class="ctag">월 200 · 약 3.1년</div><div class="cages">보 <b>34–37</b>·궈 <b>33–36</b>·민 <b>1–4</b></div></div>
+            <div class="cell b"><div class="cyr">2026–31</div><div class="cname">선상환 → 청산</div>
+              <div class="ctag">휴직·저축여력 축소로 지연</div><div class="cages">보 <b>34–39</b>·궈 <b>33–38</b>·민 <b>1–6</b>·둘째 <b>0–3</b></div></div>
+          </div>
+        </div>
+
+        <div class="stage">
+          <div class="slabel"><span class="idx">2</span><span class="sn">시드</span></div>
+          <div class="pair">
+            <div class="cell a"><div class="cyr">2029–31</div><div class="cname">시드 6,000만</div>
+              <div class="ctag">이자 0 · 월 200 저축 · 2.5년(느림)</div><div class="cages">보 <b>37–39</b>·궈 <b>36–38</b>·민 <b>4–6</b></div></div>
+            <div class="cell b"><div class="cyr">2032–33</div><div class="cname">시드</div>
+              <div class="ctag">청산 후 저축</div><div class="cages">보 <b>40–41</b>·궈 <b>39–40</b>·민 <b>7–8</b>·둘째 <b>4–5</b></div></div>
+          </div>
+        </div>
+
+        <div class="stage">
+          <div class="slabel"><span class="idx">3</span><span class="sn">1채 매수</span></div>
+          <div class="pair">
+            <div class="cell a"><div class="cyr">2032</div><div class="cname">1채 매수</div>
+              <div class="ctag">숙성 3년</div><div class="cages">보 <b>40</b>·궈 <b>39</b>·민 <b>7</b></div></div>
+            <div class="cell b"><div class="cyr">2034</div><div class="cname">1채 매수</div>
+              <div class="ctag">숙성 1~2년 · 만회 시간 없음</div><div class="cages">보 <b>42</b>·궈 <b>41</b>·민 <b>9</b>·둘째 <b>6</b></div></div>
+          </div>
+        </div>
+
+        <div class="stage goal">
+          <div class="slabel"><span class="idx">4</span><span class="sn">갈아타기 <em>2035 🔒 고정</em></span></div>
+          <div class="pair">
+            <div class="cell a"><div class="cyr">2035</div><div class="cname">갈아타기 · 유지</div>
+              <div class="ctag">여유만 축소, 골은 달성</div><div class="cages">보 <b>43</b>·궈 <b>42</b>·민 <b>10</b></div></div>
+            <div class="cell b"><div class="cyr">2035</div><div class="cname">갈아타기 · 고위험</div>
+              <div class="ctag">숙성 1~2년, 하락장 한 번에 붕괴</div><div class="cages">보 <b>43</b>·궈 <b>42</b>·민 <b>10</b>·둘째 <b>7</b></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card section">
+        <h2>리스크 프로파일</h2>
+        <p class="desc">단계별 시점 차이(위)를 뺀 질적 비교 · 월저축 200</p>
+        <div class="cmp">
+          <div class="crow chead"><span>항목</span><span>A · 외동</span><span>B · 둘째</span></div>
+          <div class="crow"><span class="k">2035 골 안전도</span><span class="va">중상</span><span class="vb alert">고위험</span></div>
+          <div class="crow"><span class="k">하락장 방어력</span><span class="va">중</span><span class="vb alert">매우 약</span></div>
+          <div class="crow"><span class="k">재무 리스크</span><span class="va">중</span><span class="vb alert">상</span></div>
+          <div class="crow"><span class="k">비재무 소득</span><span class="va">—</span><span class="vb">자녀 2인</span></div>
+        </div>
+      </div>
+
+      <div class="card section">
+        <h2>B가 2035 골을 사수하는 3조건</h2>
+        <p class="desc">250 대비 완충이 거의 사라진다. 아래 조건이 <b>동시에</b> 성립해야 골이 겨우 붙는다.</p>
+        <ul class="clist">
+          <li><span class="cnum">1</span><div><b>선상환·청산 지연 0.</b> 이미 매수가 2034로 밀려 있다. 한 번 더 밀리면 숙성 &lt;1년 → 골 불가.</div></li>
+          <li><span class="cnum">2</span><div><b>소득 100% 즉시 복귀 + 지출 추가 압축.</b> 200에선 휴직 공백을 메울 저축 버퍼가 없다.</div></li>
+          <li><span class="cnum">3</span><div><b>2034 매수 물건 = 1~2년 내 확실 상승.</b> 사실상 "실패 불허" 베팅. 하락장 한 번이면 골이 무너진다.</div></li>
+        </ul>
+        <p class="kicker"><span class="lead">결론</span>A는 <b>여전히 달성</b>(여유만 축소). B는 <b>골 위협</b> — 숙성 1~2년은 하락장 한 번에 붕괴한다. <b>둘째를 원한다면, 저축을 250로 끌어올리는 것이 사실상 전제.</b></p>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  function show(t){
+    var on=t==='250';
+    document.getElementById('p250').classList.toggle('on',on);
+    document.getElementById('p200').classList.toggle('on',!on);
+    document.getElementById('t250').classList.toggle('on',on);
+    document.getElementById('t200').classList.toggle('on',!on);
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+</script>
+</body>
+</html>
